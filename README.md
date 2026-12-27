@@ -16,6 +16,16 @@ A curated set of six connected Microsoft-technology reference architectures demo
 | 05 | [Enterprise Knowledge and RAG Platform](architectures/enterprise-knowledge-rag-platform/README.md) | Azure AI Search, ingestion, ACL lifecycle, evaluation | Reference pack v1.0 |
 | 06 | [AI Contact Centre Architecture](architectures/ai-contact-centre-architecture/README.md) | Dynamics 365 Contact Center, Copilot, agent assist and analytics | Reference pack v1.0 |
 
+## Architecture articles and perspectives
+
+- [Designing Enterprise Integration for Dynamics 365 — a 360° perspective](articles/d365-enterprise-integration/README.md)
+  - Integration patterns and Azure service responsibilities
+  - Dataverse integration options and Dynamics 365–SAP example
+  - API security, governance, resilience and operational design
+  - [Enterprise integration overview diagram](articles/d365-enterprise-integration/diagrams/enterprise-integration-overview.md)
+  - [API security and governance diagram](articles/d365-enterprise-integration/diagrams/api-security-and-governance.md)
+  - [Dynamics 365 and SAP integration sequence](articles/d365-enterprise-integration/diagrams/d365-sap-integration-patterns.md)
+
 ## Connected enterprise AI ecosystem
 - [Cross-project architecture map](docs/enterprise-ai-ecosystem-map.md)
 
