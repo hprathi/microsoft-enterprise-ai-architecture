@@ -12,11 +12,11 @@ A curated set of six connected Microsoft-technology reference architectures demo
 | 01 | [Customer Service Agentic AI](architectures/customer-service-agentic-ai/README.md) | Dynamics 365 Customer Service, Copilot Studio, Azure AI Foundry, Azure AI Search, Dataverse | Architecture baseline; detailed flows and assurance added |
 | 02 | [Enterprise AI Security & Governance](architectures/enterprise-ai-security-governance/README.md) | Entra ID, Power Platform governance, AI threat model, control evidence | Architecture baseline; threat and evidence pack added |
 | 03 | [D365 Project Operations Resource Intelligence](architectures/d365-project-operations-resource-intelligence/README.md) | Project Operations, Dataverse, resource intelligence | Reference pack v1.0 |
-| 04 | [Enterprise Multi-Agent Integration Platform](architectures/enterprise-multi-agent-integration-platform/README.md) | MCP, API Management, Functions, Service Bus, event-driven integration | Reference pack v1.0 |
+| 04 | [Enterprise Multi-Agent AI Platform](architectures/enterprise-multi-agent-integration-platform/README.md) | Multi-agent orchestration, Foundry Agent Service, Agent Framework, MCP/APIM, enterprise identity, RAG, security and evaluation | Flagship architecture v2.0; expanded design pack |
 | 05 | [Enterprise Knowledge and RAG Platform](architectures/enterprise-knowledge-rag-platform/README.md) | Azure AI Search, ingestion, ACL lifecycle, evaluation | Reference pack v1.0 |
 | 06 | [AI Contact Centre Architecture](architectures/ai-contact-centre-architecture/README.md) | Dynamics 365 Contact Center, Copilot, agent assist and analytics | Reference pack v1.0 |
 
-## Architecture articles and perspectives
+## Flagship showcase\n\nThe [Enterprise Multi-Agent AI Platform](architectures/enterprise-multi-agent-integration-platform/README.md) is the principal applied AI architecture showcase. It expands the original integration platform with agent boundaries, orchestration choices, security threat modelling, workflow state, evaluation, operations, architecture decisions and a staged implementation roadmap.\n\n## Architecture articles and perspectives
 
 - [Designing Enterprise Integration for Dynamics 365 — a 360° perspective](articles/d365-enterprise-integration/README.md)
   - Integration patterns and Azure service responsibilities
