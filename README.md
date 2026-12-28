@@ -2,7 +2,7 @@
 
 **Enterprise architecture portfolio | December 2026**
 
-A curated set of six connected Microsoft-technology reference architectures demonstrating business-aligned solution design, agentic AI, enterprise integration, security, governance and architecture-to-delivery thinking.
+A curated set of seven connected Microsoft-technology reference architectures demonstrating business-aligned solution design, agentic AI, enterprise integration, security, governance and architecture-to-delivery thinking.
 
 > These are reference designs and portfolio case studies. They are not claims of production deployment, certification or customer implementation. Each project distinguishes documented design from assumptions, validation and implementation evidence.
 
@@ -15,6 +15,7 @@ A curated set of six connected Microsoft-technology reference architectures demo
 | 04 | [Enterprise Multi-Agent Integration Platform](architectures/enterprise-multi-agent-integration-platform/README.md) | MCP, API Management, Functions, Service Bus, event-driven integration | Reference pack v1.0 |
 | 05 | [Enterprise Knowledge and RAG Platform](architectures/enterprise-knowledge-rag-platform/README.md) | Azure AI Search, ingestion, ACL lifecycle, evaluation | Reference pack v1.0 |
 | 06 | [AI Contact Centre Architecture](architectures/ai-contact-centre-architecture/README.md) | Dynamics 365 Contact Center, Copilot, agent assist and analytics | Reference pack v1.0 |
+| 07 | [Industrial RFQ & Order Intake Intelligence](architectures/industrial-rfq-order-intake-intelligence/README.md) | Multichannel intake, document intelligence, SharePoint RAG, embedding reuse, caching, Dynamics 365 and ERP integration | Reference pack v1.0 |
 
 ## Architecture articles and perspectives
 
