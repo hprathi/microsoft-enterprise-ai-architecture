@@ -10,5 +10,6 @@ The catalogue is intentionally selective. Each showcase is an independent case s
 | 04 | Enterprise Multi-Agent Integration Platform | Planned | MCP, API Management, Functions, Service Bus, event-driven patterns |
 | 05 | Enterprise Knowledge and RAG Platform | Planned | Azure AI Search, ingestion, ACL lifecycle, evaluation |
 | 06 | AI Contact Centre Architecture | Planned | Dynamics 365 Contact Center, Copilot, agent assist and analytics |
+| 07 | [Industrial RFQ & Order Intake Intelligence](industrial-rfq-order-intake-intelligence/README.md) | Reference pack v1.0 | Multichannel intake, document intelligence, SharePoint RAG, embedding lifecycle, caching, D365 and ERP integration |
 
 A project is not labelled validated or implemented until supporting evidence exists.
