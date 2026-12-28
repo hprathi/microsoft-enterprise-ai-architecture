@@ -38,6 +38,7 @@ Manual intake creates delays, inconsistent classification, repeated document sea
 | Custom AI intelligence | Microsoft Foundry | Model access, custom agent/application capabilities, evaluation and specialised reasoning |
 | Business-facing orchestration | Copilot Studio where its orchestration and connector capabilities fit; otherwise a custom orchestrator | Guided business interaction, approvals and workflow coordination |
 | Enterprise knowledge | SharePoint Online + Azure AI Search | Governed source content, hybrid/vector retrieval and citations |
+| Distributed cache | Azure Managed Redis | Shared, low-latency cache for query embeddings, short-lived retrieval references and allowlisted semantic responses; never a system of record |
 | Business record | Dynamics 365 Customer Service / Dataverse | Intake/case management, ownership, queueing and audit |
 | Commercial/order execution | Existing ERP and/or Dynamics 365 Sales, according to system-of-record boundaries | Opportunity, quotation and order lifecycle |
 | Identity and security | Microsoft Entra ID, managed identities, Key Vault, Purview and platform DLP controls | Identity, secrets, data protection and governance |
@@ -110,6 +111,13 @@ Establish a baseline before setting targets. Measure classification precision/re
 - Threat model, abuse cases and security test evidence.
 - Evaluation dataset and measured results from a reproducible prototype.
 - Architecture Decision Records documenting platform choices and trade-offs.
+
+## Detailed architecture and implementation blueprint
+- [Detailed logical architecture and hybrid orchestration](architecture/detailed-logical-architecture.md)
+- [Dataverse schema and Dynamics 365 workflow](implementation/dataverse-schema-and-workflow.md)
+- [API and event contracts](implementation/api-event-contracts.md)
+- [Caching, embedding lifecycle and Azure Managed Redis](design/caching-and-cost.md)
+- [ADR-009: Azure Managed Redis](decisions/ADR-009-azure-managed-redis.md)
 
 ## Key architecture decisions
 See [Caching and cost design](design/caching-and-cost.md) and [Assurance plan](assurance/test-scenarios.md).
