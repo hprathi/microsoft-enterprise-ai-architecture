@@ -118,4 +118,4 @@ See [Caching and cost design](design/caching-and-cost.md) and [Assurance plan](a
 See [Microsoft Learn references](references/microsoft-learn.md). Verify current product capabilities, licensing, API versions, regional availability and connector limitations before implementation.
 
 ## Disclaimer
-This is an independently developed, illustrative reference architecture for a public portfolio. It is not affiliated with, endorsed by or delivered for FLSmidth or any other named organisation. No customer data, confidential documents, proprietary process details or production implementation claims are included.
+This is an independently developed, illustrative reference architecture for a public portfolio. It is an independent portfolio concept and does not describe, identify or imply work for any real-world company, client or employer. No customer data, confidential documents, proprietary process details or production implementation claims are included.
