@@ -1,6 +1,6 @@
 # Reference architecture diagram
 
-\`\`\`mermaid
+```mermaid
 flowchart TB
   subgraph CH["Channel and source layer"]
     E["Email / Exchange"]
@@ -62,7 +62,7 @@ flowchart TB
   OBS -.-> AI
   OBS -.-> KNOW
   OBS -.-> BIZ
-\`\`\`
+```
 
 ## Diagram notes
 - The original message and attachments are retained in an approved system with traceable identifiers; the queue carries references and metadata rather than unnecessarily duplicating sensitive payloads.
