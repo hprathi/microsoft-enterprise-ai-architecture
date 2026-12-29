@@ -1,0 +1,38 @@
+name: Project 07 Bicep build
+
+on:
+  pull_request:
+    paths:
+      - 'architectures/industrial-rfq-order-intake-intelligence/infra/**'
+      - '.github/workflows/project-07-bicep-build.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'architectures/industrial-rfq-order-intake-intelligence/infra/**'
+      - '.github/workflows/project-07-bicep-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Azure CLI
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az version
+            az bicep install
+            az bicep version
+
+      - name: Build Bicep entry point
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az bicep build --file architectures/industrial-rfq-order-intake-intelligence/infra/main.bicep
