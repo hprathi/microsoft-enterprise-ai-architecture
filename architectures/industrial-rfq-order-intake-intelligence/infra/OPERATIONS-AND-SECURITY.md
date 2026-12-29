@@ -35,16 +35,11 @@ Add NSG/UDR rules only after mapping required service endpoints, platform depend
 
 ## Azure Managed Redis identity bootstrap
 
-New Azure Managed Redis instances use Microsoft Entra authentication by default. After deployment:
+The Bicep deployment creates a Redis database, disables access-key authentication, and adds the Function App's system-assigned managed identity through a database access-policy assignment. This uses the stable default Redis access policy, which grants broad command/key access to that identity. The Redis instance is dedicated to this workload; do not share it across unrelated applications or trust boundaries.
 
-1. Open the Redis resource in Azure Portal.
-2. Open **Authentication**.
-3. Add the Function App's system-assigned managed identity as a Redis user/service principal.
-4. Start with the narrowest supported data-access policy for the cache key namespace. If custom access policies are preview or unsuitable for the chosen SKU, isolate cache instances by trust boundary and enforce tenant authorization in the application.
-5. Configure the .NET Redis client to obtain an Entra token for `https://redis.azure.com/.default`, connect over TLS on port 10000, and refresh/re-authenticate before token expiry.
-6. Test token renewal, connection pooling, fail-open cache bypass, and Redis unavailability.
+For stricter key-pattern permissions, evaluate the current custom Redis ACL access-string API and its support status for the selected region/SKU. The custom access-string capability is currently documented on preview API versions; do not silently make a preview API a production dependency. A dedicated cache per application/security boundary is the conservative baseline.
 
-This identity-to-Redis-user mapping is a distinct data-plane authorization operation; the Bicep resource deployment does not automatically add the Function identity as a Redis user.
+Configure the .NET Redis client to obtain an Entra token for `https://redis.azure.com/.default`, connect over TLS on port 10000, and refresh/re-authenticate before token expiry. Test token renewal, connection pooling, fail-open cache bypass, and Redis unavailability.
 
 ## Identity and RBAC
 
