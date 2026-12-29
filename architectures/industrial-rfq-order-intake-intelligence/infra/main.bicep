@@ -82,6 +82,7 @@ module redis './modules/managed-redis.bicep' = {
     location: location
     clusterName: 'redis-${baseName}'
     skuName: redisSku
+    functionPrincipalId: functionApp.outputs.principalId
     environment: environment
     tags: commonTags
   }
