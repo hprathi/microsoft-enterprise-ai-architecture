@@ -31,8 +31,9 @@ jobs:
             az bicep install
             az bicep version
 
-      - name: Build Bicep entry point
+      - name: Build workload and governance templates
         uses: azure/CLI@v2
         with:
           inlineScript: |
             az bicep build --file architectures/industrial-rfq-order-intake-intelligence/infra/main.bicep
+            az bicep build --file architectures/industrial-rfq-order-intake-intelligence/infra/budget.bicep
