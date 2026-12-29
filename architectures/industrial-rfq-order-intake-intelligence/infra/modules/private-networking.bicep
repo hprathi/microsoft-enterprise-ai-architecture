@@ -11,23 +11,25 @@ param functionAppId string
 param tags object = {}
 
 var zones = [
-  { name: 'privatelink.blob.core.windows.net', key: 'blob' }
-  { name: 'privatelink.servicebus.windows.net', key: 'servicebus' }
-  { name: 'privatelink.search.windows.net', key: 'search' }
-  { name: 'privatelink.redis.azure.net', key: 'redis' }
-  { name: 'privatelink.vaultcore.azure.net', key: 'vault' }
-  { name: 'privatelink.azurewebsites.net', key: 'web' }
+  'privatelink.blob.core.windows.net'
+  'privatelink.queue.core.windows.net'
+  'privatelink.table.core.windows.net'
+  'privatelink.servicebus.windows.net'
+  'privatelink.search.windows.net'
+  'privatelink.redis.azure.net'
+  'privatelink.vaultcore.azure.net'
+  'privatelink.azurewebsites.net'
 ]
 
-resource dnsZones 'Microsoft.Network/privateDnsZones@2020-06-01' = [for zone in zones: {
-  name: zone.name
+resource dnsZones 'Microsoft.Network/privateDnsZones@2020-06-01' = [for zoneName in zones: {
+  name: zoneName
   location: 'global'
   tags: tags
 }]
 
-resource dnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = [for (zone, i) in zones: {
+resource dnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = [for (zoneName, i) in zones: {
   parent: dnsZones[i]
-  name: 'link-${uniqueString(vnetId, zone.key)}'
+  name: 'link-${uniqueString(vnetId, zoneName)}'
   location: 'global'
   properties: {
     virtualNetwork: {
@@ -37,8 +39,8 @@ resource dnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06
   }
 }]
 
-resource storagePe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
-  name: 'pe-storage-${uniqueString(storageId)}'
+resource storageBlobPe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: 'pe-stblob-${uniqueString(storageId)}'
   location: location
   tags: tags
   properties: {
@@ -48,21 +50,80 @@ resource storagePe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
         name: 'storage-blob'
         properties: {
           privateLinkServiceId: storageId
-          groupIds: [ 'blob' ]
+          groupIds: ['blob']
         }
       }
     ]
   }
 }
-
-resource storageDnsGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
-  parent: storagePe
+resource storageBlobDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: storageBlobPe
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
       {
         name: 'blob'
         properties: { privateDnsZoneId: dnsZones[0].id }
+      }
+    ]
+  }
+}
+
+resource storageQueuePe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: 'pe-stqueue-${uniqueString(storageId)}'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: privateEndpointSubnetId }
+    privateLinkServiceConnections: [
+      {
+        name: 'storage-queue'
+        properties: {
+          privateLinkServiceId: storageId
+          groupIds: ['queue']
+        }
+      }
+    ]
+  }
+}
+resource storageQueueDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: storageQueuePe
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [
+      {
+        name: 'queue'
+        properties: { privateDnsZoneId: dnsZones[1].id }
+      }
+    ]
+  }
+}
+
+resource storageTablePe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: 'pe-sttable-${uniqueString(storageId)}'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: privateEndpointSubnetId }
+    privateLinkServiceConnections: [
+      {
+        name: 'storage-table'
+        properties: {
+          privateLinkServiceId: storageId
+          groupIds: ['table']
+        }
+      }
+    ]
+  }
+}
+resource storageTableDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: storageTablePe
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [
+      {
+        name: 'table'
+        properties: { privateDnsZoneId: dnsZones[2].id }
       }
     ]
   }
@@ -79,21 +140,20 @@ resource serviceBusPe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
         name: 'servicebus'
         properties: {
           privateLinkServiceId: serviceBusId
-          groupIds: [ 'namespace' ]
+          groupIds: ['namespace']
         }
       }
     ]
   }
 }
-
-resource serviceBusDnsGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+resource serviceBusDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
   parent: serviceBusPe
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
       {
         name: 'servicebus'
-        properties: { privateDnsZoneId: dnsZones[1].id }
+        properties: { privateDnsZoneId: dnsZones[3].id }
       }
     ]
   }
@@ -110,21 +170,20 @@ resource searchPe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
         name: 'search'
         properties: {
           privateLinkServiceId: searchId
-          groupIds: [ 'searchService' ]
+          groupIds: ['searchService']
         }
       }
     ]
   }
 }
-
-resource searchDnsGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+resource searchDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
   parent: searchPe
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
       {
         name: 'search'
-        properties: { privateDnsZoneId: dnsZones[2].id }
+        properties: { privateDnsZoneId: dnsZones[4].id }
       }
     ]
   }
@@ -141,21 +200,20 @@ resource redisPe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
         name: 'redisEnterprise'
         properties: {
           privateLinkServiceId: redisId
-          groupIds: [ 'redisEnterprise' ]
+          groupIds: ['redisEnterprise']
         }
       }
     ]
   }
 }
-
-resource redisDnsGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+resource redisDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
   parent: redisPe
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
       {
         name: 'redis'
-        properties: { privateDnsZoneId: dnsZones[3].id }
+        properties: { privateDnsZoneId: dnsZones[5].id }
       }
     ]
   }
@@ -172,21 +230,20 @@ resource keyVaultPe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
         name: 'vault'
         properties: {
           privateLinkServiceId: keyVaultId
-          groupIds: [ 'vault' ]
+          groupIds: ['vault']
         }
       }
     ]
   }
 }
-
-resource keyVaultDnsGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+resource keyVaultDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
   parent: keyVaultPe
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
       {
         name: 'vault'
-        properties: { privateDnsZoneId: dnsZones[4].id }
+        properties: { privateDnsZoneId: dnsZones[6].id }
       }
     ]
   }
@@ -203,21 +260,20 @@ resource functionPe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
         name: 'sites'
         properties: {
           privateLinkServiceId: functionAppId
-          groupIds: [ 'sites' ]
+          groupIds: ['sites']
         }
       }
     ]
   }
 }
-
-resource functionDnsGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+resource functionDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
   parent: functionPe
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
       {
         name: 'web'
-        properties: { privateDnsZoneId: dnsZones[5].id }
+        properties: { privateDnsZoneId: dnsZones[7].id }
       }
     ]
   }
