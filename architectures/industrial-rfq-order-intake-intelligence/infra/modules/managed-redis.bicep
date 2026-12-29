@@ -1,17 +1,12 @@
 targetScope = 'resourceGroup'
-
 param location string
 param clusterName string
 param skuName string
-@allowed([
-  'dev'
-  'test'
-  'prod'
-])
+@allowed(['dev', 'test', 'prod'])
 param environment string
 param tags object = {}
 
-resource redis 'Microsoft.Cache/redisEnterprise@2025-04-01' = {
+resource redis 'Microsoft.Cache/redisEnterprise@2025-07-01' = {
   name: clusterName
   location: location
   tags: tags
@@ -26,7 +21,7 @@ resource redis 'Microsoft.Cache/redisEnterprise@2025-04-01' = {
   }
 }
 
-resource database 'Microsoft.Cache/redisEnterprise/databases@2025-04-01' = {
+resource database 'Microsoft.Cache/redisEnterprise/databases@2025-07-01' = {
   parent: redis
   name: 'default'
   properties: {
