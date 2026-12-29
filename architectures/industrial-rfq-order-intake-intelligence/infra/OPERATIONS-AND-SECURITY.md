@@ -15,27 +15,47 @@ Configure GitHub Environments named `dev` and `prod`. Add environment secret `AZ
 
 The workflow runs Bicep build, ARM validation and what-if. Deployment is opt-in through the manual workflow input. The workflow does not create Entra applications, federated credentials, subscriptions, or resource groups.
 
+## Function hosting and networking
+
+The Function App uses Flex Consumption (FC1), .NET isolated 8.0, a Blob package deployment container and system-assigned managed identity. Flex Consumption is the current recommended serverless Functions hosting model and supports both inbound private endpoints and outbound VNet integration.
+
+The integration subnet is delegated to `Microsoft.App/environments`; it is not the private endpoint subnet. The private endpoint subnet is separate. The Function App uses VNet integration for outbound calls to private PaaS endpoints and a private endpoint for inbound access.
+
+The Functions host storage connection uses identity-based configuration. The host uses Blob, Queue and Table services; private endpoints/DNS and the corresponding data roles are included. Flex code deployment uses a private Blob container and system-assigned identity.
+
 ## Network and DNS validation
 
-The deployment creates private endpoints for Blob Storage, Service Bus, Azure AI Search, Azure Managed Redis, Key Vault and the Function App. It creates private DNS zones and links them to the workload VNet.
+The deployment creates private endpoints for Blob Storage, Queue Storage, Table Storage, Service Bus, Azure AI Search, Azure Managed Redis, Key Vault and the Function App. It creates private DNS zones and links them to the workload VNet.
 
 From a VM or test runner inside the VNet, verify each normal service hostname resolves to a private IP. Use normal service FQDNs in application configuration; do not hard-code private IP addresses or use `privatelink` hostnames as application endpoints.
 
-For Azure Managed Redis, connect using the documented regional cache hostname and TLS port 10000. Confirm the private DNS resolution and Entra authentication path from the Function App subnet.
+For Azure Managed Redis, connect using the documented regional cache hostname and TLS port 10000. Confirm private DNS resolution and Entra authentication from the Function App.
 
-The Function App uses regional VNet integration for outbound connectivity and a private endpoint for inbound access. Confirm the integration subnet is delegated to `Microsoft.Web/serverFarms`, has sufficient address capacity, and can resolve private DNS zones. Add NSG/UDR rules only after mapping required service endpoints, platform dependencies and DNS flows.
+Add NSG/UDR rules only after mapping required service endpoints, platform dependencies and DNS flows. Test private DNS from the actual Functions runtime, not only from an administrator workstation.
+
+## Azure Managed Redis identity bootstrap
+
+New Azure Managed Redis instances use Microsoft Entra authentication by default. After deployment:
+
+1. Open the Redis resource in Azure Portal.
+2. Open **Authentication**.
+3. Add the Function App's system-assigned managed identity as a Redis user/service principal.
+4. Start with the narrowest supported data-access policy for the cache key namespace. If custom access policies are preview or unsuitable for the chosen SKU, isolate cache instances by trust boundary and enforce tenant authorization in the application.
+5. Configure the .NET Redis client to obtain an Entra token for `https://redis.azure.com/.default`, connect over TLS on port 10000, and refresh/re-authenticate before token expiry.
+6. Test token renewal, connection pooling, fail-open cache bypass, and Redis unavailability.
+
+This identity-to-Redis-user mapping is a distinct data-plane authorization operation; the Bicep resource deployment does not automatically add the Function identity as a Redis user.
 
 ## Identity and RBAC
 
 The Function App uses a system-assigned managed identity. The starter RBAC module grants:
-- Blob data access and host-storage queue/table permissions on the dedicated storage account.
+- Blob Data Owner, Queue Data Contributor and Table Data Contributor on the dedicated host/deployment storage account, matching the Functions host and package deployment needs.
 - Service Bus Data Sender and Receiver on the namespace.
 - Search Index Data Contributor on the Search service.
 - Key Vault Secrets User on the vault.
+- Monitoring Metrics Publisher on Application Insights for Entra-authenticated telemetry.
 
 Review and reduce permissions to queue, container and index scope where feasible. In a mature production design, split ingestion, retrieval, business-write and deployment identities rather than giving one Function App identity every capability. Search Index Data Contributor is included for a combined prototype ingestion/query worker; use Search Index Data Reader for query-only workloads.
-
-Azure Managed Redis Entra data-plane authentication must be explicitly configured and tested for the workload identity according to the current service guidance. The Bicep resource declaration alone does not grant Redis data-plane permissions. Do not enable access keys as a workaround without a reviewed exception.
 
 ## Observability
 
