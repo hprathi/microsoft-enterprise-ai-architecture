@@ -113,6 +113,7 @@ Establish a baseline before setting targets. Measure classification precision/re
 - Architecture Decision Records documenting platform choices and trade-offs.
 
 ## Detailed architecture and implementation blueprint
+- [Azure deployment and infrastructure blueprint](deployment/azure-deployment-and-infrastructure-blueprint.md)
 - [Detailed logical architecture and hybrid orchestration](architecture/detailed-logical-architecture.md)
 - [Dataverse schema and Dynamics 365 workflow](implementation/dataverse-schema-and-workflow.md)
 - [API and event contracts](implementation/api-event-contracts.md)
