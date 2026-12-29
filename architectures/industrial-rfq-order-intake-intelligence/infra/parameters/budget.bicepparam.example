@@ -1,0 +1,9 @@
+using '../budget.bicep'
+
+// Replace the amount with an approved forecast in the subscription billing currency.
+// Use the first day of the month for startDate.
+param budgetName = 'industrial-rfq-monthly'
+param monthlyBudgetAmount = 1000
+param startDate = '2027-01-01T00:00:00Z'
+param endDate = '2028-01-01T00:00:00Z'
+param contactEmails = []
