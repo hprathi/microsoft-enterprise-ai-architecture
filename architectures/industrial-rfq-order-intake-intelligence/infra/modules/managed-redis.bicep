@@ -2,6 +2,7 @@ targetScope = 'resourceGroup'
 param location string
 param clusterName string
 param skuName string
+param functionPrincipalId string
 @allowed(['dev', 'test', 'prod'])
 param environment string
 param tags object = {}
@@ -25,13 +26,26 @@ resource database 'Microsoft.Cache/redisEnterprise/databases@2025-07-01' = {
   parent: redis
   name: 'default'
   properties: {
+    accessKeysAuthentication: 'Disabled'
     clientProtocol: 'Encrypted'
     port: 10000
     clusteringPolicy: 'OSSCluster'
     evictionPolicy: 'VolatileLRU'
+    modules: []
     persistence: {
       aofEnabled: false
       rdbEnabled: false
+    }
+  }
+}
+
+resource functionCacheAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2025-07-01' = {
+  parent: database
+  name: 'functionapp'
+  properties: {
+    accessPolicyName: 'default'
+    user: {
+      objectId: functionPrincipalId
     }
   }
 }
