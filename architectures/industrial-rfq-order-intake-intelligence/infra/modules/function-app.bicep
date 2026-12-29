@@ -3,6 +3,7 @@ param location string
 param functionAppName string
 param planName string
 param storageAccountName string
+param deploymentContainerUrl string
 param functionIntegrationSubnetId string
 param appInsightsConnectionString string
 param keyVaultUri string
@@ -14,19 +15,17 @@ resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
   name: planName
   location: location
   tags: tags
-  kind: 'linux'
+  kind: 'functionapp'
   sku: {
-    name: 'EP1'
-    tier: 'ElasticPremium'
-    size: 'EP1'
-    capacity: 1
+    name: 'FC1'
+    tier: 'FlexConsumption'
   }
   properties: {
     reserved: true
   }
 }
 
-resource app 'Microsoft.Web/sites@2023-12-01' = {
+resource app 'Microsoft.Web/sites@2024-04-01' = {
   name: functionAppName
   location: location
   tags: tags
@@ -39,12 +38,28 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
     httpsOnly: true
     publicNetworkAccess: 'Disabled'
     virtualNetworkSubnetId: functionIntegrationSubnetId
+    functionAppConfig: {
+      deployment: {
+        storage: {
+          type: 'blobContainer'
+          value: deploymentContainerUrl
+          authentication: {
+            type: 'SystemAssignedIdentity'
+          }
+        }
+      }
+      scaleAndConcurrency: {
+        maximumInstanceCount: environment == 'prod' ? 100 : 20
+        instanceMemoryMB: 2048
+      }
+      runtime: {
+        name: 'dotnet-isolated'
+        version: '8.0'
+      }
+    }
     siteConfig: {
-      linuxFxVersion: 'DOTNET-ISOLATED|8.0'
-      alwaysOn: true
-      ftpsState: 'Disabled'
       minTlsVersion: '1.2'
-      vnetRouteAllEnabled: true
+      ftpsState: 'Disabled'
       appSettings: [
         {
           name: 'FUNCTIONS_EXTENSION_VERSION'
@@ -63,20 +78,16 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
           value: 'managedidentity'
         }
         {
-          name: 'WEBSITE_RUN_FROM_PACKAGE'
-          value: '1'
-        }
-        {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
           value: appInsightsConnectionString
         }
         {
-          name: 'KEY_VAULT_URI'
-          value: keyVaultUri
+          name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING'
+          value: 'Authorization=AAD'
         }
         {
-          name: 'WEBSITE_VNET_ROUTE_ALL'
-          value: '1'
+          name: 'KEY_VAULT_URI'
+          value: keyVaultUri
         }
       ]
     }
