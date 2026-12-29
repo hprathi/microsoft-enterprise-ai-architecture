@@ -1,84 +1,99 @@
-# Infrastructure as Code — Bicep starter kit
+# Infrastructure as Code — Bicep deployment foundation
 
-**Status:** illustrative starter kit; not yet validated by an Azure deployment.  
+**Status:** reference implementation committed; Bicep build and Azure ARM validation are delegated to GitHub Actions / the target subscription. No Azure resources have been deployed by this repository update.
 **Scope:** resource-group deployment for the Industrial RFQ & Order Intake Intelligence reference architecture.
 
 ## Structure
 
-- `main.bicep` — composes workload modules.
-- `modules/network.bicep` — VNet and delegated Functions integration subnet.
-- `modules/storage.bicep` — private-by-default storage account and intake container.
-- `modules/service-bus.bicep` — namespace and durable processing queues.
+- `main.bicep` — composes the environment deployment.
+- `modules/network.bicep` — workload VNet, private endpoint subnet and Flex Consumption integration subnet.
+- `modules/storage.bicep` — private StorageV2 account, intake originals container and Flex deployment package container.
+- `modules/service-bus.bicep` — Entra-only namespace and durable processing queues.
 - `modules/ai-search.bicep` — Azure AI Search with managed identity and Entra authentication.
-- `modules/managed-redis.bicep` — Azure Managed Redis cluster and default database.
-- `modules/function-app.bicep` — Linux Functions on Elastic Premium.
+- `modules/managed-redis.bicep` — Azure Managed Redis, HA for Prod, TLS, OSS clustering and cache eviction.
+- `modules/key-vault.bicep` — RBAC-authorized Key Vault, soft delete and purge protection.
+- `modules/monitoring.bicep` — Log Analytics and Application Insights.
+- `modules/function-app.bicep` — Linux Azure Functions on Flex Consumption, private networking, managed identity and package deployment storage.
+- `modules/private-networking.bicep` — private endpoints and private DNS for Storage Blob/Queue/Table, Service Bus, Search, Redis, Key Vault and Functions.
+- `modules/role-assignments.bicep` — workload identity data-plane role assignments.
+- `modules/diagnostics.bicep` — service diagnostic settings to Log Analytics.
+- `OPERATIONS-AND-SECURITY.md` — OIDC, network tests, identity configuration and operational assurance.
 - `parameters/dev.bicepparam`, `parameters/prod.bicepparam` — environment examples.
 
 ## Prerequisites
 
-- Azure CLI and current Bicep CLI.
-- An Azure subscription and a resource group in a region supporting every selected SKU.
-- Required resource providers registered: Microsoft.Network, Microsoft.Storage, Microsoft.ServiceBus, Microsoft.Search, Microsoft.Cache and Microsoft.Web.
-- Permissions to create resources and role assignments where required.
+- Azure CLI with current Bicep support.
+- Subscription and pre-created resource group.
+- Region with availability for all selected service SKUs and private networking features.
+- Register resource providers before deployment:
 
-## Validate before deployment
+```bash
+az provider register --namespace Microsoft.Network
+az provider register --namespace Microsoft.Storage
+az provider register --namespace Microsoft.ServiceBus
+az provider register --namespace Microsoft.Search
+az provider register --namespace Microsoft.Cache
+az provider register --namespace Microsoft.KeyVault
+az provider register --namespace Microsoft.OperationalInsights
+az provider register --namespace Microsoft.Insights
+az provider register --namespace Microsoft.Web
+az provider register --namespace Microsoft.App
+```
 
-Run from this directory:
+The Flex Consumption integration subnet is delegated to `Microsoft.App/environments` and must be sized for the expected number of apps. A /24 is used here as a conservative reference subnet. The private endpoint subnet is separate.
+
+## Local validation
+
+Run from the repository root:
 
 ```bash
 az bicep version
-az bicep build --file main.bicep
+az bicep build --file architectures/industrial-rfq-order-intake-intelligence/infra/main.bicep
 az deployment group validate \
   --resource-group <resource-group> \
-  --template-file main.bicep \
-  --parameters parameters/dev.bicepparam
+  --template-file architectures/industrial-rfq-order-intake-intelligence/infra/main.bicep \
+  --parameters architectures/industrial-rfq-order-intake-intelligence/infra/parameters/dev.bicepparam
 ```
 
-Then review the what-if result:
+Review the what-if plan before deploying:
 
 ```bash
 az deployment group what-if \
   --resource-group <resource-group> \
-  --template-file main.bicep \
-  --parameters parameters/dev.bicepparam
+  --template-file architectures/industrial-rfq-order-intake-intelligence/infra/main.bicep \
+  --parameters architectures/industrial-rfq-order-intake-intelligence/infra/parameters/dev.bicepparam
 ```
 
-Deploy only after validation and review:
+## GitHub Actions
+
+- `.github/workflows/project-07-bicep-build.yml` compiles the main Bicep template on infrastructure pushes.
+- `.github/workflows/project-07-infra-deploy.yml` supports manual Dev/Prod ARM validation and what-if, with optional deployment.
+- Configure GitHub Environments `dev` and `prod`, OIDC federation and environment secrets/variables as described in [Operations and Security](OPERATIONS-AND-SECURITY.md).
+- Production must require reviewers. The pipeline does not create Entra applications, federated credentials, subscriptions or resource groups.
+
+## Important service-specific considerations
+
+1. **Flex Consumption:** uses FC1, .NET isolated 8.0, a Blob deployment container and system-assigned identity. This avoids the Azure Files content-share dependency of an Elastic Premium design. Flex VNet integration uses the `Microsoft.App/environments` delegated subnet; private endpoint is for inbound access.
+2. **Functions host storage:** the Functions runtime requires Blob, Queue and Table endpoints. Private endpoints and private DNS zones are created for all three. Identity-based host storage permissions are assigned.
+3. **Azure Managed Redis:** Entra authentication is enabled by default for new caches, but the Function App identity must still be added as a Redis user on the cache's Authentication blade. The service's Redis user assignment is a separate data-plane authorization step and is documented in Operations and Security. Use TLS and refresh tokens before expiry.
+4. **Search:** Search Index Data Contributor is assigned to the combined prototype worker to support indexing and query operations. A production design should separate index ingestion and query identities; query-only workers should use Search Index Data Reader.
+5. **Private endpoints:** public network access is disabled on the supported resources. Validate DNS resolution from the Function integration subnet. For Redis, use the standard cache FQDN and port 10000; do not hard-code the private-link hostname.
+6. **Observability:** Log Analytics, Application Insights, and diagnostic settings are provisioned. Validate service log category availability during ARM validation. Configure alert thresholds and an Action Group with approved notification destinations in the target tenant.
+7. **Governance:** apply subscription/management-group policies, resource locks, cost budgets, retention, data residency and backup controls in alignment with the target organisation. The reference does not assign arbitrary cost budgets or alert recipients.
+
+## Deployment commands
 
 ```bash
 az deployment group create \
   --resource-group <resource-group> \
-  --template-file main.bicep \
-  --parameters parameters/dev.bicepparam
+  --template-file architectures/industrial-rfq-order-intake-intelligence/infra/main.bicep \
+  --parameters architectures/industrial-rfq-order-intake-intelligence/infra/parameters/dev.bicepparam
 ```
 
-## Important implementation gaps — do not treat this as production-ready
+Deploy only after Bicep build, ARM validation, what-if review, and target-region SKU/price validation.
 
-1. **Private endpoints and DNS:** the VNet module creates subnets only. Add private endpoints and private DNS zones for Storage, Service Bus, Search, Redis and Functions as appropriate. Confirm each service's supported private-link subresource and DNS zone.
-2. **Functions networking:** attach the Function App to the delegated integration subnet and configure its private endpoint/inbound path. Confirm the selected hosting plan and regional networking constraints.
-3. **Managed identity RBAC:** grant the Function App only the required data-plane roles for Blob Storage, Service Bus, Search and Key Vault. Add role assignments only after confirming the precise operations required.
-4. **Redis access:** validate the selected SKU, zone/HA support, database configuration, Entra authentication, private endpoint and DNS requirements for the target region. Redis is a cache, not a workflow or business system of record.
-5. **Service Bus private access:** private networking is not completed by setting public access to Disabled; deploy the private endpoint, DNS and client network path before expecting connectivity.
-6. **Storage network access:** public access is disabled. A private endpoint and DNS are required for workloads to reach Blob Storage.
-7. **Search network access:** public access is disabled. Configure private endpoint/DNS and the approved indexer or ingestion network path. Search is the retrieval service; do not use Redis as a replacement vector store.
-8. **Observability:** add Log Analytics, Application Insights, diagnostic settings, alerts and dashboards.
-9. **Secrets and deployment:** use GitHub Actions OIDC/federated credentials, not long-lived client secrets. Keep environment approvals and production deployment permissions separate.
-10. **Data protection:** define retention, immutability/legal hold where applicable, malware scanning, backup/recovery and data residency requirements.
+## What this does not deploy
 
-## Design notes
+This is a platform foundation, not a complete running AI solution. It does not create the Foundry project/model deployment, Copilot Studio environment/bot, SharePoint connectors and permission-aware ingestion pipeline, Azure AI Search index schema, Dataverse solution, ERP integration, application code, or a customer-specific network hub. Those are separate application and platform workstreams and must be connected through approved identities and API contracts.
 
-- The example uses Elastic Premium for Functions as a predictable VNet-capable starting point. Validate the runtime, scale limits, zone support and cost against the actual workload.
-- The example uses system-assigned identity for the Function App and Azure AI Search. Role assignments are intentionally not guessed in this initial cut.
-- Storage uses shared-key access disabled. Configure identity-based access and role assignments before application deployment.
-- Service Bus local authentication is disabled. Configure Entra ID authentication and role assignments for publishers and consumers.
-- Search local authentication is disabled. Use Entra ID data-plane roles.
-- Redis uses OSS clustering and no persistence because this architecture treats it as a rebuildable cache. Confirm supported eviction policy and authentication configuration before deployment.
-- Dev and Prod parameter files are examples, not a sizing recommendation. Validate SKU availability, quotas, service limits, and cost in the target subscription and region.
-
-## Next infrastructure increments
-
-1. Add private endpoints and private DNS zones.
-2. Add Function subnet integration and identity-based RBAC modules.
-3. Add Key Vault, Log Analytics, Application Insights and diagnostic settings.
-4. Add GitHub Actions validation/what-if/deployment workflow with OIDC.
-5. Add environment-specific policy, budgets, alerts and production approval gates.
+It also does not create Entra federated credentials, GitHub Environment variables/secrets, a Redis user assignment, an alert Action Group with a real recipient, or subscription-level budgets/policy assignments. These require tenant-specific administrator decisions and are explicitly documented rather than guessed.
