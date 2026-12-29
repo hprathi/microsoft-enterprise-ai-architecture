@@ -1,9 +1,22 @@
 targetScope = 'resourceGroup'
 param functionPrincipalId string
-param storageId string
-param serviceBusId string
-param searchId string
-param keyVaultId string
+param storageName string
+param serviceBusNamespaceName string
+param searchServiceName string
+param keyVaultName string
+
+resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
+  name: storageName
+}
+resource serviceBus 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = {
+  name: serviceBusNamespaceName
+}
+resource search 'Microsoft.Search/searchServices@2025-05-01' existing = {
+  name: searchServiceName
+}
+resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
+  name: keyVaultName
+}
 
 var roles = {
   blobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
@@ -16,68 +29,62 @@ var roles = {
 }
 
 resource blobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storageId, functionPrincipalId, roles.blobDataContributor)
-  scope: resourceId(storageId)
+  name: guid(storage.id, functionPrincipalId, roles.blobDataContributor)
+  scope: storage
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.blobDataContributor)
     principalId: functionPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
-
 resource queueRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storageId, functionPrincipalId, roles.queueDataContributor)
-  scope: resourceId(storageId)
+  name: guid(storage.id, functionPrincipalId, roles.queueDataContributor)
+  scope: storage
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.queueDataContributor)
     principalId: functionPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
-
 resource tableRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storageId, functionPrincipalId, roles.tableDataContributor)
-  scope: resourceId(storageId)
+  name: guid(storage.id, functionPrincipalId, roles.tableDataContributor)
+  scope: storage
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.tableDataContributor)
     principalId: functionPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
-
 resource senderRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(serviceBusId, functionPrincipalId, roles.serviceBusSender)
-  scope: resourceId(serviceBusId)
+  name: guid(serviceBus.id, functionPrincipalId, roles.serviceBusSender)
+  scope: serviceBus
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.serviceBusSender)
     principalId: functionPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
-
 resource receiverRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(serviceBusId, functionPrincipalId, roles.serviceBusReceiver)
-  scope: resourceId(serviceBusId)
+  name: guid(serviceBus.id, functionPrincipalId, roles.serviceBusReceiver)
+  scope: serviceBus
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.serviceBusReceiver)
     principalId: functionPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
-
 resource searchRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(searchId, functionPrincipalId, roles.searchIndexContributor)
-  scope: resourceId(searchId)
+  name: guid(search.id, functionPrincipalId, roles.searchIndexContributor)
+  scope: search
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchIndexContributor)
     principalId: functionPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
-
 resource keyVaultRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(keyVaultId, functionPrincipalId, roles.keyVaultSecretsUser)
-  scope: resourceId(keyVaultId)
+  name: guid(vault.id, functionPrincipalId, roles.keyVaultSecretsUser)
+  scope: vault
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
     principalId: functionPrincipalId
