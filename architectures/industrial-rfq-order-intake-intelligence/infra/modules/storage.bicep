@@ -1,5 +1,4 @@
 targetScope = 'resourceGroup'
-
 param location string
 @minLength(3)
 @maxLength(24)
@@ -52,6 +51,16 @@ resource intakeContainer 'Microsoft.Storage/storageAccounts/blobServices/contain
   }
 }
 
+resource deploymentContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobService
+  name: 'deployments'
+  properties: {
+    publicAccess: 'None'
+  }
+}
+
 output storageAccountName string = storage.name
 output storageAccountId string = storage.id
 output intakeContainerName string = intakeContainer.name
+output deploymentContainerName string = deploymentContainer.name
+output blobEndpoint string = storage.properties.primaryEndpoints.blob
