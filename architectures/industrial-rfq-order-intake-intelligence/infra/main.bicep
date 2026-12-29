@@ -113,6 +113,7 @@ module functionApp './modules/function-app.bicep' = {
     functionAppName: 'func-${baseName}'
     planName: 'plan-${baseName}'
     storageAccountName: storage.outputs.storageAccountName
+    deploymentContainerUrl: '${storage.outputs.blobEndpoint}${storage.outputs.deploymentContainerName}'
     functionIntegrationSubnetId: network.outputs.functionIntegrationSubnetId
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
     keyVaultUri: vault.outputs.vaultUri
@@ -145,6 +146,7 @@ module rbac './modules/role-assignments.bicep' = {
     serviceBusNamespaceName: messaging.outputs.namespaceName
     searchServiceName: search.outputs.serviceName
     keyVaultName: vault.outputs.vaultName
+    appInsightsName: monitoring.outputs.appInsightsName
   }
 }
 
