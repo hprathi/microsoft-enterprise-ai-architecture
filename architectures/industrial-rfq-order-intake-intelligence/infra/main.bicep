@@ -5,45 +5,26 @@ targetScope = 'resourceGroup'
 @maxLength(10)
 param workload string = 'rfq'
 
-@description('Environment name: dev, test or prod.')
-@allowed([
-  'dev'
-  'test'
-  'prod'
-])
+@description('Environment name.')
+@allowed(['dev', 'test', 'prod'])
 param environment string
 
-@description('Azure region. Confirm regional availability for every selected service.')
+@description('Azure region. Confirm regional availability and SKU support.')
 param location string = resourceGroup().location
 
-@description('Unique suffix to avoid global naming collisions.')
+@description('Unique suffix; must keep resource names globally unique.')
 @minLength(3)
 @maxLength(8)
 param uniqueSuffix string
 
-@description('Deploy Azure AI Search.')
-param deploySearch bool = true
-
-@description('Deploy Azure Managed Redis. Use a workload-validated SKU before production.')
-param deployRedis bool = true
-
-@description('Search SKU. Basic is a cost-conscious non-production starting point; validate features and capacity.')
-@allowed([
-  'basic'
-  'standard'
-  'standard2'
-])
+@description('Azure AI Search SKU. Validate capacity and feature requirements.')
+@allowed(['basic', 'standard', 'standard2'])
 param searchSku string = environment == 'prod' ? 'standard' : 'basic'
 
-@description('Azure Managed Redis SKU. Validate capacity, availability and price in the target region.')
-@allowed([
-  'Balanced_B0'
-  'Balanced_B5'
-  'Balanced_B10'
-])
+@description('Azure Managed Redis SKU. Validate availability and workload capacity.')
+@allowed(['Balanced_B0', 'Balanced_B5', 'Balanced_B10'])
 param redisSku string = environment == 'prod' ? 'Balanced_B5' : 'Balanced_B0'
 
-@description('Tags applied to resources.')
 param tags object = {
   workload: 'industrial-rfq-order-intake'
   environment: environment
@@ -85,7 +66,7 @@ module messaging './modules/service-bus.bicep' = {
   }
 }
 
-module search './modules/ai-search.bicep' = if (deploySearch) {
+module search './modules/ai-search.bicep' = {
   name: 'search-${baseName}'
   params: {
     location: location
@@ -95,13 +76,32 @@ module search './modules/ai-search.bicep' = if (deploySearch) {
   }
 }
 
-module redis './modules/managed-redis.bicep' = if (deployRedis) {
+module redis './modules/managed-redis.bicep' = {
   name: 'redis-${baseName}'
   params: {
     location: location
     clusterName: 'redis-${baseName}'
     skuName: redisSku
     environment: environment
+    tags: commonTags
+  }
+}
+
+module vault './modules/key-vault.bicep' = {
+  name: 'vault-${baseName}'
+  params: {
+    location: location
+    vaultName: 'kv-${baseName}'
+    tags: commonTags
+  }
+}
+
+module monitoring './modules/monitoring.bicep' = {
+  name: 'monitoring-${baseName}'
+  params: {
+    location: location
+    workspaceName: 'log-${baseName}'
+    appInsightsName: 'appi-${baseName}'
     tags: commonTags
   }
 }
@@ -113,16 +113,52 @@ module functionApp './modules/function-app.bicep' = {
     functionAppName: 'func-${baseName}'
     planName: 'plan-${baseName}'
     storageAccountName: storage.outputs.storageAccountName
+    functionIntegrationSubnetId: network.outputs.functionIntegrationSubnetId
+    appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
+    keyVaultUri: vault.outputs.vaultUri
     environment: environment
     tags: commonTags
   }
 }
 
-output resourceNames object = {
-  network: network.outputs.vnetName
-  storage: storage.outputs.storageAccountName
-  serviceBus: messaging.outputs.namespaceName
-  search: deploySearch ? search.outputs.serviceName : ''
-  managedRedis: deployRedis ? redis.outputs.clusterName : ''
+module privateNetworking './modules/private-networking.bicep' = {
+  name: 'private-networking-${baseName}'
+  params: {
+    location: location
+    vnetId: network.outputs.vnetId
+    privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
+    storageId: storage.outputs.storageAccountId
+    serviceBusId: messaging.outputs.namespaceId
+    searchId: search.outputs.serviceId
+    redisId: redis.outputs.clusterId
+    keyVaultId: vault.outputs.vaultId
+    functionAppId: functionApp.outputs.functionAppId
+    tags: commonTags
+  }
+}
+
+module rbac './modules/role-assignments.bicep' = {
+  name: 'rbac-${baseName}'
+  params: {
+    functionPrincipalId: functionApp.outputs.principalId
+    storageName: storage.outputs.storageAccountName
+    serviceBusNamespaceName: messaging.outputs.namespaceName
+    searchServiceName: search.outputs.serviceName
+    keyVaultName: vault.outputs.vaultName
+  }
+}
+
+output deploymentSummary object = {
+  environment: environment
+  region: location
+  virtualNetwork: network.outputs.vnetName
+  storageAccount: storage.outputs.storageAccountName
+  serviceBusNamespace: messaging.outputs.namespaceName
+  searchService: search.outputs.serviceName
+  managedRedis: redis.outputs.clusterName
+  keyVault: vault.outputs.vaultName
+  logAnalyticsWorkspace: monitoring.outputs.workspaceName
+  applicationInsights: monitoring.outputs.appInsightsName
   functionApp: functionApp.outputs.functionAppName
+  functionManagedIdentityPrincipalId: functionApp.outputs.principalId
 }
