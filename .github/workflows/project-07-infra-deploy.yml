@@ -28,21 +28,26 @@ env:
   INFRA_DIR: architectures/industrial-rfq-order-intake-intelligence/infra
 
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.target_environment || 'dev' }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Bicep and validate syntax
+      - name: Compile Bicep modules
         uses: azure/CLI@v2
         with:
           inlineScript: |
             az bicep install
             az bicep build --file "${INFRA_DIR}/main.bicep"
 
+  validate:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Azure login with OIDC
-        if: github.event_name == 'workflow_dispatch'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -50,7 +55,6 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: ARM validation
-        if: github.event_name == 'workflow_dispatch'
         uses: azure/CLI@v2
         env:
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
@@ -63,7 +67,6 @@ jobs:
               --parameters "${INFRA_DIR}/parameters/$PARAM_FILE"
 
       - name: ARM what-if
-        if: github.event_name == 'workflow_dispatch'
         uses: azure/CLI@v2
         env:
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
