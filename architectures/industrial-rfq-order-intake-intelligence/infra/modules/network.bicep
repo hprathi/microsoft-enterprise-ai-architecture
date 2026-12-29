@@ -1,5 +1,4 @@
 targetScope = 'resourceGroup'
-
 param location string
 param vnetName string
 param tags object = {}
@@ -28,9 +27,9 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
           addressPrefix: '10.40.2.0/24'
           delegations: [
             {
-              name: 'app-service-delegation'
+              name: 'flex-consumption-delegation'
               properties: {
-                serviceName: 'Microsoft.Web/serverFarms'
+                serviceName: 'Microsoft.App/environments'
               }
             }
           ]
