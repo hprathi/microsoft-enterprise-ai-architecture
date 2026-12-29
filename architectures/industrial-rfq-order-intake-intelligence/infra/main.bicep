@@ -148,6 +148,19 @@ module rbac './modules/role-assignments.bicep' = {
   }
 }
 
+module diagnostics './modules/diagnostics.bicep' = {
+  name: 'diagnostics-${baseName}'
+  params: {
+    workspaceId: monitoring.outputs.workspaceId
+    storageName: storage.outputs.storageAccountName
+    serviceBusNamespaceName: messaging.outputs.namespaceName
+    searchServiceName: search.outputs.serviceName
+    redisClusterName: redis.outputs.clusterName
+    keyVaultName: vault.outputs.vaultName
+    functionAppName: functionApp.outputs.functionAppName
+  }
+}
+
 output deploymentSummary object = {
   environment: environment
   region: location
