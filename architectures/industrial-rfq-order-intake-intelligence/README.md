@@ -112,6 +112,11 @@ Establish a baseline before setting targets. Measure classification precision/re
 - Evaluation dataset and measured results from a reproducible prototype.
 - Architecture Decision Records documenting platform choices and trade-offs.
 
+
+## Infrastructure as Code
+- [Bicep starter kit and deployment instructions](infra/README.md)
+- [Bicep deployment entry point](infra/main.bicep)
+
 ## Detailed architecture and implementation blueprint
 - [Azure deployment and infrastructure blueprint](deployment/azure-deployment-and-infrastructure-blueprint.md)
 - [Detailed logical architecture and hybrid orchestration](architecture/detailed-logical-architecture.md)
