@@ -18,6 +18,7 @@
 - `modules/role-assignments.bicep` — workload identity data-plane role assignments.
 - `modules/diagnostics.bicep` — service diagnostic settings to Log Analytics.
 - `OPERATIONS-AND-SECURITY.md` — OIDC, network tests, identity configuration and operational assurance.
+- `budget.bicep` and `COST-AND-GOVERNANCE.md` — optional resource-group monthly budget and governance guidance.
 - `parameters/dev.bicepparam`, `parameters/prod.bicepparam` — environment examples.
 
 ## Prerequisites
@@ -80,6 +81,10 @@ az deployment group what-if \
 5. **Private endpoints:** public network access is disabled on the supported resources. Validate DNS resolution from the Function integration subnet. For Redis, use the standard cache FQDN and port 10000; do not hard-code the private-link hostname.
 6. **Observability:** Log Analytics, Application Insights, and diagnostic settings are provisioned. Validate service log category availability during ARM validation. Configure alert thresholds and an Action Group with approved notification destinations in the target tenant.
 7. **Governance:** apply subscription/management-group policies, resource locks, cost budgets, retention, data residency and backup controls in alignment with the target organisation. The reference does not assign arbitrary cost budgets or alert recipients.
+
+## Optional cost budget
+
+Use `budget.bicep` separately after replacing the illustrative amount and dates in `parameters/budget.bicepparam.example`. Add approved notification recipients to enable budget emails. The amount is interpreted in the subscription billing currency. See [Cost and Governance](COST-AND-GOVERNANCE.md).
 
 ## Deployment commands
 
