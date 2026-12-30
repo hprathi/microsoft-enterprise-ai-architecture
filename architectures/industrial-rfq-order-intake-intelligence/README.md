@@ -117,6 +117,9 @@ Establish a baseline before setting targets. Measure classification precision/re
 - [Bicep starter kit and deployment instructions](infra/README.md)
 - [Bicep deployment entry point](infra/main.bicep)
 
+## Enterprise architecture method
+- [TOGAF 10 ADM implementation — principles, phases A–H, requirements, governance and roadmap](togaf/TOGAF-ADM-implementation.md)
+
 ## Detailed architecture and implementation blueprint
 - [Azure deployment and infrastructure blueprint](deployment/azure-deployment-and-infrastructure-blueprint.md)
 - [Detailed logical architecture and hybrid orchestration](architecture/detailed-logical-architecture.md)
